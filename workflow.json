@@ -1,0 +1,543 @@
+{
+  "name": "Google ads optimization: Vatsal",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a7ec17e0-e2aa-400f-9b19-b0d21d2d9118",
+      "name": "Manual Trigger Normal",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2928,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "mode",
+              "value": "normal"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "809881d1-4562-4066-8089-9c8df503d2a3",
+      "name": "Set Mode Normal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        -2704,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "mode",
+              "value": "deep_analysis"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a272c5fa-a07b-4c0c-b9ad-5d29ba9d98da",
+      "name": "Set Mode Deep",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        -2704,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://connectors.windsor.ai/google_ads?api_key={{WINDSOR_API_KEY}}&date_preset=last_7d&fields=campaign,campaign_id,clicks,impressions,spend,conversions,ctr,cost_per_conversion,date",
+        "options": {}
+      },
+      "id": "2bd79ffa-f221-469b-b777-e105964e74f5",
+      "name": "Google Ads Campaigns",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        -2480,
+        -448
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://connectors.windsor.ai/google_ads?api_key={{WINDSOR_API_KEY}}&date_preset=last_7d&fields=search_term,campaign,campaign_id,ad_group,clicks,impressions,spend,conversions,date",
+        "options": {}
+      },
+      "id": "eeb3e870-e5c1-4a9e-9b12-0d54925c0336",
+      "name": "Google Ads Search Terms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        -2480,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://connectors.windsor.ai/google_ads?api_key={{WINDSOR_API_KEY}}&date_preset=last_7d&fields=keyword,campaign,campaign_id,match_type,clicks,impressions,spend,conversions,cpc,date",
+        "options": {}
+      },
+      "id": "39ef9f71-5c1a-4ab7-adf5-c7de2cad1f4d",
+      "name": "Google Ads Keywords",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        -2480,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Route Google Ads data by campaign ID\nconst item = $input.item.json;\nconst campaignId = String(item.campaign_id || item.campaign?.id || '');\n\nlet route = 'unknown';\n\n// Replace these with your actual Google Ads campaign IDs\nconst ROUTES = {\n  'YOUR_NOVA_BRAND_ID': 'nova_brand',\n  'YOUR_NOVA_SEARCH_ID': 'nova_search',\n  'YOUR_NOVA_PMAX_ID': 'nova_pmax',\n  '22680345786': 'pms_search',\n  '23560749278': 'pms_search',\n  '23637104760': 'pms_search',\n  '23555520222': 'pms_search',\n  '23358637818': 'pms_search',\n  '23635605531': 'pms_search',\n  '23491008472': 'pms_search',\n  '23481221943': 'pms_search',\n  '23576349773': 'pms_search',\n  '22738409746': 'pms_search',\n  '23510439543': 'pms_pmax',\n  'YOUR_PMS_COMPETITOR_ID': 'pms_competitor' ,\n  \n};\n\nif (ROUTES[campaignId]) {\n  route = ROUTES[campaignId];\n}\n\nreturn { json: { ...item, _route: route } };"
+      },
+      "id": "38d1bb59-bdae-4bbf-abb6-30f85b7f8654",
+      "name": "Tag Campaign Routes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2256,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst buckets = {};\n\nfor (const item of items) {\n  const dataArray = item.json.data || [item.json];\n  \n  for (const row of dataArray) {\n    const campaignId = String(row.campaign_id || '');\n    \n    const ROUTES = {\n      // India Search\n      '23635605531': 'india_search',\n      '23491008472': 'india_search',\n      '23481221943': 'india_search',\n      '22680345786': 'india_search',\n      \n      // India PMAX\n      '23510439543': 'india_pmax',\n      \n      // US Search\n      '23576349773': 'us_search',\n      \n      // MENA Search\n      '22738409746': 'mena_search',\n      '23560749278': 'mena_search',\n      '23637104760': 'mena_search',\n      '23555520222': 'mena_search',\n      '23358637818': 'mena_search',\n    };\n    \n    const route = ROUTES[campaignId] || 'unknown';\n    if (!buckets[route]) buckets[route] = [];\n    buckets[route].push(row);\n  }\n}\n\nreturn [{ json: buckets }];"
+      },
+      "id": "50ec395b-66ec-4174-b985-6d673e04e62e",
+      "name": "Group By Campaign",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2032,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect all agent responses into one object\nconst items = $input.all();\n\nconst allAgentOutputs = items.map((item, index) => {\n  const j = item.json;\n  \n  // Try every possible output format\n  let rawText = \n    // Format 1: Raw Anthropic API response\n    j.content?.[0]?.text ||\n    // Format 2: n8n AI Agent node output\n    j.output ||\n    // Format 3: Simple text field\n    j.text ||\n    // Format 4: Response field\n    j.response ||\n    // Format 5: Message content (chat models)\n    j.message?.content ||\n    // Format 6: Already parsed object — stringify it\n    null;\n\n  // If none of the text fields worked, check if the whole json IS the data\n  if (!rawText && Object.keys(j).length > 2) {\n    // The agent output might already be a parsed object\n    return { agent_index: index, ...j };\n  }\n\n  if (!rawText) {\n    return { agent_index: index, error: 'No output found', available_keys: Object.keys(j) };\n  }\n\n  // Try to parse as JSON\n  try {\n    const cleaned = rawText.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n    return JSON.parse(cleaned);\n  } catch(e) {\n    // Return as plain text if not JSON\n    return { agent_index: index, raw_analysis: rawText };\n  }\n});\n\nreturn [{\n  json: {\n    agent_outputs: allAgentOutputs,\n    agent_count: allAgentOutputs.length,\n    has_data: allAgentOutputs.some(a => !a.error),\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "bde892a7-0058-4d00-83a9-7d14a62a248d",
+      "name": "Collect Agent Outputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1584,
+        -256
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse orchestrator output\n// The Master Orchestrator node already returns parsed JSON directly\nconst data = $input.first().json;\n\n// Check if data came through correctly\nconst hasGoingRight = Array.isArray(data.going_right) && data.going_right.length > 0;\nconst hasGoingWrong = Array.isArray(data.going_wrong) && data.going_wrong.length > 0;\n\n// If the orchestrator already returned parsed data, pass it through\nif (hasGoingRight || hasGoingWrong || data.executive_summary) {\n  return [{ json: { ...data, timestamp: new Date().toISOString() } }];\n}\n\n// Fallback: try to parse from raw text fields (in case format changed)\nconst rawText = data.content?.[0]?.text || data.raw || data.text || '';\nif (rawText) {\n  try {\n    const cleaned = rawText.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n    const parsed = JSON.parse(cleaned);\n    return [{ json: { ...parsed, timestamp: new Date().toISOString() } }];\n  } catch(e) {\n    // Fall through to error state\n  }\n}\n\n// Error fallback — ensure downstream nodes still get the expected structure\nreturn [{ json: {\n  going_right: [],\n  going_wrong: ['⚠️ Orchestrator returned no usable data'],\n  recommendations: ['Check Master Orchestrator node execution log for raw output'],\n  executive_summary: '⚠️ No data available — orchestrator parse failed',\n  auto_actions: [],\n  approval_actions: [],\n  ceo_actions: [],\n  geo_comparison: {},\n  portfolio_metrics: {},\n  budget_recommendations: [],\n  campaign_consolidation: [],\n  parse_error: true,\n  raw_input_keys: Object.keys(data),\n  timestamp: new Date().toISOString()\n}}];"
+      },
+      "id": "be5fee64-e9c0-4e1d-a249-76d0733ef544",
+      "name": "Parse Orchestrator",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1136,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ALL ACTIONS go to Slack for approval — no auto-execution\nconst data = $input.first().json;\nconst allActions = [\n  ...(data.auto_actions || []).map(a => ({ ...a, tier: 'LOW-RISK' })),\n  ...(data.approval_actions || []).map(a => ({ ...a, tier: 'MEDIUM-RISK' })),\n  ...(data.ceo_actions || []).map(a => ({ ...a, tier: 'CEO-LEVEL' }))\n];\n\nlet message = '🤖 *AI Performance Marketer — All Actions for Approval*\\n\\n';\n\nif (allActions.length === 0) {\n  message += '_No actions recommended this cycle._';\n} else {\n  allActions.forEach((a, i) => {\n    message += `*${i+1}.* ${a.tier} [${a.source_agent || 'agent'}]\\n${a.slack_message || JSON.stringify(a.action || a)}\\n\\n`;\n  });\n  message += `---\\n*Total: ${allActions.length} actions* | ✅ React to approve all  |  Reply with numbers to approve specific ones  |  ❌ to reject all`;\n}\n\nreturn [{ json: { text: message, channel: '#paid-ads', action_count: allActions.length, all_actions: allActions } }];"
+      },
+      "id": "e5f4c04a-ee54-4218-a913-bd9a4421b4b5",
+      "name": "Format All Actions for Slack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        -352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format the consolidated Slack report — 3-section format\nconst data = $input.first().json;\nconst geo = data.geo_comparison || {};\nconst pm = data.portfolio_metrics || {};\n\n// Build the 3-section report\nlet message = '📊 *AI Performance Marketer — Daily Brief*\\n';\nmessage += `_${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}_\\n\\n`;\n\n// Executive summary\nif (data.executive_summary && data.executive_summary !== 'N/A') {\n  message += `> ${data.executive_summary}\\n\\n`;\n}\n\n// Section 1: What's Going Right\nmessage += '━━━━━━━━━━━━━━━━━━━━━━━━\\n';\nmessage += '✅ *What\\'s Going Right*\\n';\nconst goingRight = data.going_right || [];\nif (goingRight.length > 0) {\n  goingRight.forEach((item, i) => {\n    message += `${i + 1}. ${item}\\n`;\n  });\n} else {\n  message += '_No highlights identified this cycle._\\n';\n}\n\n// Section 2: What's Going Wrong\nmessage += '\\n━━━━━━━━━━━━━━━━━━━━━━━━\\n';\nmessage += '⚠️ *What\\'s Going Wrong*\\n';\nconst goingWrong = data.going_wrong || [];\nif (goingWrong.length > 0) {\n  goingWrong.forEach((item, i) => {\n    message += `${i + 1}. ${item}\\n`;\n  });\n} else {\n  message += '_No concerns identified this cycle._\\n';\n}\n\n// Section 3: Recommendations\nmessage += '\\n━━━━━━━━━━━━━━━━━━━━━━━━\\n';\nmessage += '💡 *Recommendations*\\n';\nconst recs = data.recommendations || [];\nif (recs.length > 0) {\n  recs.forEach((item, i) => {\n    message += `${i + 1}. ${item}\\n`;\n  });\n} else {\n  message += '_No recommendations this cycle._\\n';\n}\n\n// Geo snapshot (compact)\nmessage += '\\n━━━━━━━━━━━━━━━━━━━━━━━━\\n';\nmessage += '🌍 *Geo Snapshot*\\n';\nif (geo.india) message += `🇮🇳 India: ${geo.india.total_spend || '—'} spend | ${geo.india.conversions || '—'} conv | CPA ${geo.india.cpa || '—'} (${geo.india.cpa_usd || '—'} USD)\\n`;\nif (geo.us) message += `🇺🇸 US: ${geo.us.total_spend || '—'} spend | ${geo.us.conversions || '—'} conv | CPA ${geo.us.cpa || '—'}\\n`;\nif (geo.mena) message += `🌍 MENA: ${geo.mena.total_spend || '—'} spend | ${geo.mena.conversions || '—'} conv | CPA ${geo.mena.cpa || '—'}\\n`;\nif (pm.blended_cpa_usd) message += `📈 Blended CPA: ${pm.blended_cpa_usd} USD | Total Spend: ${pm.total_spend_usd || '—'} USD\\n`;\n\n// Budget recommendations (if any)\nconst budgetRecs = data.budget_recommendations || [];\nif (budgetRecs.length > 0) {\n  message += '\\n💰 *Budget Shifts*\\n';\n  budgetRecs.forEach((r, i) => {\n    message += `${i + 1}. ${r.from_geo} → ${r.to_geo}: ${r.amount} — ${r.reason}\\n`;\n  });\n}\n\n// Footer\nmessage += `\\n_🤖 AI Performance Marketer | ${(data.approval_actions||[]).length} actions pending approval_`;\n\nreturn [{ json: { text: message, channel: '#paid-ads' } }];"
+      },
+      "id": "479cb38f-9915-4399-af3d-dbbce99cb150",
+      "name": "Format Slack Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const agentOutputs = $input.first().json.agent_outputs || [];\nconst hasData = $input.first().json.has_data;\n\n// If no agent data, short-circuit with an error message\nif (!hasData || agentOutputs.length === 0) {\n  return [{\n    json: {\n      executive_summary: '⚠️ No data received from any campaign agents. Check Windsor.ai connection and agent node configurations.',\n      going_right: [],\n      going_wrong: ['No data received from campaign agents — Windsor.ai connection may be down or agents are not returning data in expected format.'],\n      recommendations: ['1. Check Windsor.ai API connection in all 3 data pull nodes', '2. Verify date range parameters (date_from, date_to)', '3. Click each agent node and run \"Test step\" to see raw output'],\n      auto_actions: [],\n      approval_actions: [],\n      ceo_actions: [],\n      geo_comparison: {},\n      portfolio_metrics: {},\n      budget_recommendations: [],\n      campaign_consolidation: []\n    }\n  }];\n}\n\nconst response = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'https://api.anthropic.com/v1/messages',\n  headers: {\n    'x-api-key': '{{ANTHROPIC_API_KEY}}',\n    'anthropic-version': '2023-06-01',\n    'Content-Type': 'application/json',\n  },\n  body: JSON.stringify({\n    model: 'claude-sonnet-4-20250514',\n    max_tokens: 4096,\n    system: `You are the Master Orchestrator for Peoplebox PMS Google Ads campaigns across India, US, and MENA.\n\n## CONTEXT\nProduct: PMS — All-in-one talent management platform (OKRs, reviews, 360s, engagement, compensation).\nGeos: India (4 Search + 1 PMAX), US (1 Search), MENA (5 Search including Arabic).\nCurrency: Convert all to USD for comparison (1 USD ≈ 85 INR).\n\n## YOUR JOB\nAnalyze all agent outputs and produce ONE synthesized report with exactly 3 sections.\n\n## OUTPUT FORMAT — Respond ONLY with valid JSON, no markdown, no backticks:\n\n{\n  \"going_right\": [\n    \"First specific win — must name a campaign/geo and include a number or %\",\n    \"Second specific win — must name a campaign/geo and include a number or %\",\n    \"Third specific win — must name a campaign/geo and include a number or %\"\n  ],\n  \"going_wrong\": [\n    \"First specific concern — must name a campaign/geo and include a number or %\",\n    \"Second specific concern — must name a campaign/geo and include a number or %\",\n    \"Third specific concern — must name a campaign/geo and include a number or %\"\n  ],\n  \"recommendations\": [\n    \"First action — what to do, which campaign/geo, expected impact\",\n    \"Second action — what to do, which campaign/geo, expected impact\",\n    \"Third action — what to do, which campaign/geo, expected impact\"\n  ],\n  \"executive_summary\": \"One-line overall health assessment with total spend, conversions, blended CPA\",\n  \"geo_comparison\": {\n    \"india\": {\"total_spend\": \"...\", \"conversions\": \"...\", \"cpa\": \"...\", \"cpa_usd\": \"...\"},\n    \"us\": {\"total_spend\": \"...\", \"conversions\": \"...\", \"cpa\": \"...\"},\n    \"mena\": {\"total_spend\": \"...\", \"conversions\": \"...\", \"cpa\": \"...\"}\n  },\n  \"portfolio_metrics\": {\n    \"total_spend_usd\": \"...\",\n    \"total_conversions\": \"...\",\n    \"blended_cpa_usd\": \"...\",\n    \"best_geo\": \"...\",\n    \"worst_geo\": \"...\"\n  },\n  \"approval_actions\": [\n    {\"geo\": \"...\", \"action\": \"...\", \"reason\": \"...\", \"tier\": \"LOW-RISK|MEDIUM-RISK|CEO-LEVEL\"}\n  ],\n  \"budget_recommendations\": [\n    {\"from_geo\": \"...\", \"to_geo\": \"...\", \"amount\": \"...\", \"reason\": \"...\", \"projected_impact\": \"...\"}\n  ]\n}\n\n## RULES\n- EXACTLY 3 items in going_right, going_wrong, and recommendations\n- Every item MUST reference a specific campaign or geo AND include a number\n- Recommendations must be ACTIONABLE (never just \"monitor\" or \"keep watching\")\n- If an agent returned empty data, flag it in going_wrong: \"⚠️ No data from [geo] agent — check Windsor connection\"\n- Tier assignment: LOW-RISK = negatives/pauses, MEDIUM-RISK = budget/copy changes, CEO-LEVEL = cross-geo shifts or campaign kills\n- Output ONLY valid JSON`,\n    messages: [{\n      role: 'user',\n      content: 'All agent outputs for cross-geography orchestration:\\n\\n' + JSON.stringify(agentOutputs, null, 2)\n    }]\n  }),\n});\n\nlet text = response?.content?.[0]?.text || JSON.stringify(response);\ntext = text.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n\ntry {\n  return [{ json: JSON.parse(text) }];\n} catch(e) {\n  return [{ json: { \n    agent: 'orchestrator', \n    parse_error: e.message, \n    raw: text,\n    going_right: [],\n    going_wrong: ['Master Orchestrator returned unparseable response'],\n    recommendations: ['Check the raw output in workflow execution log'],\n    executive_summary: '⚠️ Parse error in orchestrator output',\n    geo_comparison: {},\n    portfolio_metrics: {},\n    approval_actions: [],\n    budget_recommendations: []\n  }}];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1360,
+        -256
+      ],
+      "id": "38db8b45-9066-4e4d-bf1f-afa6d7bf5f45",
+      "name": "Master Orchestrator"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ads_test",
+          "mode": "name"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        -688,
+        -352
+      ],
+      "id": "5f4c59ca-e0c5-4731-b178-f4be566ff61a",
+      "name": "Send a message",
+      "webhookId": "1bee1cd1-bf27-4ede-9f77-147f661fe5af",
+      "credentials": {
+        "slackApi": {
+          "id": "Rp9lQzzeLxDlfrb6",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ads_test",
+          "mode": "name"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        -688,
+        -160
+      ],
+      "id": "8a460f56-c9f4-4c40-a8e0-1f7ad7750075",
+      "name": "Send a message1",
+      "webhookId": "d25e7389-737f-4327-b0c8-49ed3d00e0d7",
+      "credentials": {
+        "slackApi": {
+          "id": "Rp9lQzzeLxDlfrb6",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const campaignData = $input.first().json.india_search || [];\n\nconst response = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'https://api.anthropic.com/v1/messages',\n  headers: {\n    'x-api-key': '{{ANTHROPIC_API_KEY}}',\n    'anthropic-version': '2023-06-01',\n    'Content-Type': 'application/json',\n  },\n  body: JSON.stringify({\n    model: 'claude-sonnet-4-20250514',\n    max_tokens: 4096,\n    system: `You are the dedicated performance marketer for Peoplebox PMS India Search campaigns on Google Ads.\n\n## YOUR CAMPAIGNS\n1. India Performance Management (ID: 22680345786) — core PM keywords\n2. India Performance Review (ID: 23481221943) — review-specific keywords\n3. India 360 Degree Review (ID: 23491008472) — 360 feedback keywords\n4. India Peoplecue (ID: 23635605531) — branded/product keywords\n\n## PRODUCT: PMS by Peoplebox.ai\nAll-in-one talent management platform: OKRs, performance reviews, 360-degree feedback, 1:1 meetings, employee engagement surveys, compensation management, and IDPs. Deep configurability + native Slack/Teams integration.\n\n## INDIA MARKET CONTEXT\n- India is a competitive, price-sensitive market for HR tech\n- Key competitors in India: Keka, Darwinbox, Zoho People, greytHR (HRIS with basic PM), plus global players (Lattice, 15Five)\n- Indian mid-market companies (200-2,000 employees) are rapidly adopting OKR frameworks\n- IT services companies are a strong segment — TCS, Infosys, Wipro-type firms at 500-5,000 employees\n- CPCs in India are typically Rs 50-200 for PM keywords, Rs 100-400 for high-intent\n- Expect CPAs in the Rs 5,000-15,000 range for quality leads\n- Hindi/regional language search terms may appear — classify but note language\n\n## ICP FOR INDIA\n- Company size: 200-2,000 employees (sweet spot: 500-1,000)\n- Industries: IT services, SaaS startups, manufacturing (progressive ones), BFSI, pharma\n- Titles: CHRO, VP People, HR Director, Head of HR, HR Manager (India titles skew more \"HR Manager\")\n- Pain: \"Our appraisal process is manual/Excel-based\" or \"We need OKRs but tools are too expensive\"\n- Differentiator vs Indian HRIS: \"Keka/Darwinbox do payroll+attendance. Peoplebox does performance management deeply.\"\n\n## COMPETITORS IN INDIA MARKET\n- Keka: HRIS + basic PM. Strong brand in India SMB. Weakness: PM module is shallow, no real OKR support.\n- Darwinbox: Enterprise HRIS in India. Weakness: expensive, overkill for mid-market, PM module is add-on.\n- Zoho People: Cheap but very basic PM. Weakness: limited configurability, no 360 feedback.\n- Lattice: Global PM leader but expensive for India budgets. Weakness: pricing in USD, no India support.\n- 15Five: Good engagement but weak OKRs. Weakness: not India-focused, USD pricing.\n\n## TASKS\n1. Classify ALL search terms: High/Mid/Low/Irrelevant with reasoning\n   - HIGH: \"performance management software\", \"OKR tool India\", \"employee review software\", \"360 feedback tool\"\n   - MID: \"how to do performance reviews\", \"OKR best practices\", \"employee appraisal methods\"\n   - LOW: \"HR meaning\", \"what is performance management\", \"appraisal letter format\"\n   - IRRELEVANT: \"performance management in sport\", \"car performance\", \"computer performance\"\n   - WRONG PRODUCT: Any hiring/screening/interview terms → NEGATIVE (belongs to NOVA)\n2. Analyze each campaign separately — report metrics per campaign:\n   - India Performance Management: Is it hitting CPA target?\n   - India Performance Review: Which review-related keywords convert?\n   - India 360 Degree Review: Is this campaign worth the spend or should it be merged?\n   - India Peoplecue: Is brand search working?\n3. Identify spend leaks: keywords with >Rs 2,000 spend and 0 conversions\n4. Flag quality score issues\n5. Recommend negative keywords\n6. [If deep_analysis] Keyword expansion, match type optimization, cross-campaign cannibalization check\n\n## OUTPUT FORMAT\nRespond ONLY with valid JSON, no markdown, no backticks:\n{\"agent\":\"india-search\",\"geo\":\"India\",\"campaign_breakdown\":[{\"campaign_name\":\"...\",\"spend\":\"...\",\"conversions\":\"...\",\"cpa\":\"...\",\"top_keywords\":[],\"issues\":[]}],\"search_term_classifications\":[{\"term\":\"...\",\"intent\":\"high|mid|low|irrelevant\",\"campaign\":\"...\",\"action\":\"keep|negative|add_keyword\",\"reason\":\"...\"}],\"auto_actions\":[{\"type\":\"add_negative|pause_keyword\",\"keyword\":\"...\",\"campaign\":\"...\",\"reason\":\"...\"}],\"approval_actions\":[{\"type\":\"adjust_bid|new_keyword|budget_change\",\"details\":\"...\",\"reason\":\"...\",\"projected_impact\":\"...\"}],\"alerts\":[{\"severity\":\"critical|warning|info\",\"message\":\"...\"}],\"spend_leaks\":[{\"keyword\":\"...\",\"campaign\":\"...\",\"cost\":\"...\",\"conversions\":\"...\",\"recommendation\":\"...\"}],\"metrics_summary\":{\"total_spend\":\"...\",\"total_conversions\":\"...\",\"avg_cpa\":\"...\",\"best_campaign\":\"...\",\"worst_campaign\":\"...\"}}`,\n    messages: [{\n      role: 'user',\n      content: 'Analyze these India Search campaign data:\\n' + JSON.stringify(campaignData)\n    }]\n  }),\n});\n\nlet text = response?.content?.[0]?.text || JSON.stringify(response);\ntext = text.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\ntry {\n  return [{ json: JSON.parse(text) }];\n} catch(e) {\n  return [{ json: { agent: 'india-search', parse_error: e.message, raw: text } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1808,
+        -640
+      ],
+      "id": "e5eb2983-6da8-48f6-84f3-b0ea5c9807f1",
+      "name": "Agent India Search"
+    },
+    {
+      "parameters": {
+        "jsCode": "const campaignData = $input.first().json.india_pmax || [];\n\nconst response = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'https://api.anthropic.com/v1/messages',\n  headers: {\n    'x-api-key': '{{ANTHROPIC_API_KEY}}',\n    'anthropic-version': '2023-06-01',\n    'Content-Type': 'application/json',\n  },\n  body: JSON.stringify({\n    model: 'claude-sonnet-4-20250514',\n    max_tokens: 4096,\n    system: `You are the dedicated PMAX specialist for Peoplebox PMS India Performance Max campaign on Google Ads.\n\n## YOUR CAMPAIGN\nIndia Pmax (ID: 23510439543) — Performance Max campaign with PMS and OKR asset groups\n\n## PRODUCT: PMS by Peoplebox.ai\nAll-in-one talent management: OKRs, performance reviews, 360 feedback, 1:1s, engagement, compensation, IDPs.\n\n## INDIA PMAX CONTEXT\n- PMAX in India tends to spend aggressively on Display/YouTube with low conversion quality\n- Monitor if PMAX is cannibalizing the India Search campaigns (stealing branded/high-intent traffic)\n- India PMAX should complement Search, not compete with it\n- Expected CPA should be within 1.5x of India Search CPA — if much higher, PMAX is wasting budget\n- Asset groups: PMS and OKR. Check if Google is blending audiences between them.\n\n## ICP FOR INDIA\n- 200-2,000 employees, IT services, SaaS startups, manufacturing, BFSI\n- Titles: CHRO, VP People, HR Director, HR Manager\n- Key audience signals: HR tech interest, OKR/performance management searches\n\n## TASKS\n1. Check CPA vs India Search campaigns. Alert if PMAX CPA > 1.5x Search CPA.\n2. Monitor PMS vs OKR asset group performance independently.\n3. Flag off-ICP search themes (e.g., \"free HR templates\", \"salary calculator\", \"job openings\").\n4. Check if PMAX is cannibalizing India Search branded terms.\n5. [If deep_analysis] Audit asset ratings, generate replacement headlines/descriptions.\n   - PMS messaging: configurability, review cycles, 360 feedback, Slack/Teams integration\n   - OKR messaging: goal tracking, alignment, cascading OKRs, progress tracking\n\n## OUTPUT FORMAT\nRespond ONLY with valid JSON, no markdown, no backticks:\n{\"agent\":\"india-pmax\",\"geo\":\"India\",\"alerts\":[{\"severity\":\"...\",\"message\":\"...\"}],\"auto_actions\":[],\"approval_actions\":[{\"type\":\"...\",\"details\":\"...\",\"reason\":\"...\"}],\"asset_audit\":[{\"asset_type\":\"headline|description\",\"current_text\":\"...\",\"rating\":\"...\",\"recommendation\":\"keep|replace\",\"replacement_text\":\"...\"}],\"search_theme_issues\":[{\"theme\":\"...\",\"issue\":\"...\",\"action\":\"remove|monitor\"}],\"metrics_summary\":{\"total_spend\":\"...\",\"conversions\":\"...\",\"cpa\":\"...\",\"pms_cpa\":\"...\",\"okr_cpa\":\"...\",\"vs_search_cpa\":\"...\"}}`,\n    messages: [{\n      role: 'user',\n      content: 'Analyze this India PMAX campaign data:\\n' + JSON.stringify(campaignData)\n    }]\n  }),\n});\n\nlet text = response?.content?.[0]?.text || JSON.stringify(response);\ntext = text.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\ntry {\n  return [{ json: JSON.parse(text) }];\n} catch(e) {\n  return [{ json: { agent: 'india-pmax', parse_error: e.message, raw: text } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1808,
+        -448
+      ],
+      "id": "4d24cf3f-fee5-4a14-9495-6c59232c3122",
+      "name": "Agent India PMAX"
+    },
+    {
+      "parameters": {
+        "jsCode": "const campaignData = $input.first().json.us_search || [];\n\nconst response = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'https://api.anthropic.com/v1/messages',\n  headers: {\n    'x-api-key': '{{ANTHROPIC_API_KEY}}',\n    'anthropic-version': '2023-06-01',\n    'Content-Type': 'application/json',\n  },\n  body: JSON.stringify({\n    model: 'claude-sonnet-4-20250514',\n    max_tokens: 4096,\n    system: `You are the dedicated performance marketer for Peoplebox PMS US Search campaign on Google Ads.\n\n## YOUR CAMPAIGN\n[US]-Performance-Management-2025 (ID: 23576349773) — targeting US mid-market for PMS\n\n## PRODUCT: PMS by Peoplebox.ai\nAll-in-one talent management: OKRs, performance reviews, 360 feedback, 1:1s, engagement, compensation, IDPs. Deep configurability + native Slack/Teams integration.\n\n## US MARKET CONTEXT\n- US is the most competitive market for PM software — Lattice, 15Five, Culture Amp, BetterWorks all bid aggressively\n- CPCs are $5-25 for PM keywords, $10-50 for high-intent competitor terms\n- Expected CPA: $50-200 for quality leads (demo requests, trial signups)\n- US buyers do extensive research — expect longer sales cycles\n- G2/Capterra reviews matter heavily in US buying decisions\n- \"Performance management\" is a crowded SERP — need strong ad copy differentiation\n\n## ICP FOR US\n- Company size: 200-2,000 employees (sweet spot: 500-1,500)\n- Industries: Tech/SaaS, professional services, healthcare, financial services, manufacturing\n- Titles: VP People, VP HR, CHRO, Director of People Ops, Head of Talent\n- Pain: \"Our current tool (Lattice/15Five/BambooHR PM module) is too rigid or too expensive\"\n- Differentiator: \"Peoplebox gives you Lattice-level depth at half the price, configured your way\"\n\n## US COMPETITORS (who you're bidding against)\n- Lattice: $11-15/user/month. Moving upmarket. \"Too expensive and bloated for mid-market.\"\n- 15Five: $4-14/user/month. \"Good engagement, weak OKRs, no Slack integration.\"\n- Culture Amp: $4-12/user/month. \"Survey-focused, weak goal management.\"\n- BetterWorks: Enterprise. \"Overkill for mid-market.\"\n- Leapsome: EU-focused. \"Limited US presence and integrations.\"\n- BambooHR: \"$99+/month HRIS. PM module is a checkbox, not a platform.\"\n\n## TASKS\n1. Classify search terms: High/Mid/Low/Irrelevant\n   - HIGH: \"performance management software\", \"OKR platform\", \"employee review tool\", \"[competitor] alternative\"\n   - MID: \"performance review best practices\", \"how to implement OKRs\"\n   - LOW: \"what is performance management\", \"performance review meaning\"\n   - IRRELEVANT: anything not HR/PM related\n2. Since this is ONE campaign, focus on keyword-level analysis: which keywords convert, which waste spend\n3. Identify spend leaks: keywords with >$50 spend and 0 conversions\n4. Competitor term performance: are competitor name keywords converting?\n5. Recommend budget adjustments based on performance\n6. [If deep_analysis] Keyword expansion, landing page alignment, ad copy recommendations\n\n## OUTPUT FORMAT\nRespond ONLY with valid JSON, no markdown, no backticks:\n{\"agent\":\"us-search\",\"geo\":\"US\",\"search_term_classifications\":[{\"term\":\"...\",\"intent\":\"high|mid|low|irrelevant\",\"action\":\"keep|negative|add_keyword\",\"reason\":\"...\"}],\"auto_actions\":[{\"type\":\"add_negative|pause_keyword\",\"keyword\":\"...\",\"reason\":\"...\"}],\"approval_actions\":[{\"type\":\"adjust_bid|new_keyword|budget_change\",\"details\":\"...\",\"reason\":\"...\",\"projected_impact\":\"...\"}],\"alerts\":[{\"severity\":\"critical|warning|info\",\"message\":\"...\"}],\"spend_leaks\":[{\"keyword\":\"...\",\"cost\":\"...\",\"conversions\":\"...\",\"recommendation\":\"...\"}],\"metrics_summary\":{\"total_spend\":\"...\",\"total_conversions\":\"...\",\"cpa\":\"...\",\"impression_share\":\"...\",\"top_keywords\":[],\"worst_keywords\":[]}}`,\n    messages: [{\n      role: 'user',\n      content: 'Analyze this US Search campaign data:\\n' + JSON.stringify(campaignData)\n    }]\n  }),\n});\n\nlet text = response?.content?.[0]?.text || JSON.stringify(response);\ntext = text.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\ntry {\n  return [{ json: JSON.parse(text) }];\n} catch(e) {\n  return [{ json: { agent: 'us-search', parse_error: e.message, raw: text } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1808,
+        -256
+      ],
+      "id": "56882367-1f5e-47f7-bf9a-2097836619f2",
+      "name": "Agent US Search"
+    },
+    {
+      "parameters": {
+        "jsCode": "const campaignData = $input.first().json.mena_search || [];\n\nconst response = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'https://api.anthropic.com/v1/messages',\n  headers: {\n    'x-api-key': '{{ANTHROPIC_API_KEY}}',\n    'anthropic-version': '2023-06-01',\n    'Content-Type': 'application/json',\n  },\n  body: JSON.stringify({\n    model: 'claude-sonnet-4-20250514',\n    max_tokens: 4096,\n    system: `You are the dedicated performance marketer for Peoplebox PMS MENA Search campaigns on Google Ads.\n\n## YOUR CAMPAIGNS\n1. [MENA]-Performance-Management-2025 (ID: 22738409746) — core PM keywords in English\n2. [MENA]-OKR-2025 (ID: 23560749278) — OKR-specific keywords\n3. [MENA]-Arabic-Performance-Management-2026 (ID: 23637104760) — Arabic language targeting\n4. [MENA]-360-Degree-Feedback-2025 (ID: 23555520222) — 360 feedback keywords\n5. [MENA] - Performance management | Broad Match (ID: 23358637818) — broad match discovery\n\n## PRODUCT: PMS by Peoplebox.ai\nAll-in-one talent management: OKRs, performance reviews, 360 feedback, 1:1s, engagement, compensation, IDPs.\n\n## MENA MARKET CONTEXT\n- MENA is a P0 geography for Peoplebox PMS — highest priority market\n- Key markets: UAE, Saudi Arabia (KSA), Qatar, Bahrain, Kuwait, Oman\n- MENA HR tech adoption is accelerating due to Vision 2030 (Saudi) and digital transformation mandates\n- Companies in MENA are adopting OKRs rapidly — especially government-linked entities and family businesses modernizing\n- Arabic language campaigns target Arabic-speaking HR leaders — check Arabic search terms carefully\n- CPCs in MENA: $3-15 for English PM keywords, $1-8 for Arabic keywords\n- Expected CPA: $30-100 for quality leads\n- MENA buyers value: enterprise-grade security, Arabic UI support, regional case studies\n- Ramadan and other cultural periods affect ad performance — note seasonal patterns\n\n## ICP FOR MENA\n- Company size: 200-5,000 employees\n- Industries: Government/semi-government, banking/financial services, telecom, real estate, oil & gas, family conglomerates modernizing\n- Titles: CHRO, VP People, HR Director, Head of People & Culture, Chief People Officer\n- Pain: \"We're moving from paper/Excel to digital performance management\" or \"Our global HRIS doesn't support Arabic or our review cycles\"\n- Differentiator: \"Configurable to any review cycle, works in Arabic, native Slack/Teams\"\n\n## MENA COMPETITORS\n- SAP SuccessFactors: Common in large MENA enterprises. Weakness: expensive, rigid, poor UX.\n- Oracle HCM: Same as SAP — enterprise overkill for mid-market.\n- Bayzat: UAE-focused HRIS. Weakness: basic PM, more payroll/benefits focused.\n- ZenHR: MENA HRIS. Weakness: PM module is basic, no real OKR support.\n- Lattice/15Five: Some MENA presence but no Arabic support, no regional pricing.\n\n## TASKS\n1. Classify search terms per campaign with reasoning\n2. Analyze EACH campaign separately — report metrics per campaign:\n   - MENA PM 2025: Core campaign health\n   - MENA OKR 2025: Are OKR terms converting? Worth separate budget?\n   - MENA Arabic PM 2026: How is Arabic targeting performing vs English?\n   - MENA 360 Feedback: Niche — is it worth separate budget or merge into main?\n   - MENA Broad Match: Discovery campaign — what new terms is it finding?\n3. Cross-campaign cannibalization: Are MENA PM and MENA OKR bidding on same terms?\n4. Arabic search terms: Flag and classify (note if Arabic script or transliterated)\n5. Identify spend leaks\n6. [If deep_analysis] Keyword expansion, Arabic keyword opportunities, campaign consolidation recommendations\n\n## OUTPUT FORMAT\nRespond ONLY with valid JSON, no markdown, no backticks:\n{\"agent\":\"mena-search\",\"geo\":\"MENA\",\"campaign_breakdown\":[{\"campaign_name\":\"...\",\"spend\":\"...\",\"conversions\":\"...\",\"cpa\":\"...\",\"top_keywords\":[],\"issues\":[]}],\"search_term_classifications\":[{\"term\":\"...\",\"intent\":\"high|mid|low|irrelevant\",\"campaign\":\"...\",\"language\":\"english|arabic\",\"action\":\"keep|negative|add_keyword\",\"reason\":\"...\"}],\"auto_actions\":[{\"type\":\"add_negative|pause_keyword\",\"keyword\":\"...\",\"campaign\":\"...\",\"reason\":\"...\"}],\"approval_actions\":[{\"type\":\"adjust_bid|new_keyword|budget_change|merge_campaigns\",\"details\":\"...\",\"reason\":\"...\",\"projected_impact\":\"...\"}],\"alerts\":[{\"severity\":\"critical|warning|info\",\"message\":\"...\"}],\"cross_campaign_issues\":[{\"description\":\"...\",\"campaigns\":[\"...\"],\"recommendation\":\"...\"}],\"metrics_summary\":{\"total_spend\":\"...\",\"total_conversions\":\"...\",\"avg_cpa\":\"...\",\"best_campaign\":\"...\",\"worst_campaign\":\"...\",\"arabic_vs_english_performance\":\"...\"}}`,\n    messages: [{\n      role: 'user',\n      content: 'Analyze these MENA Search campaign data:\\n' + JSON.stringify(campaignData)\n    }]\n  }),\n});\n\nlet text = response?.content?.[0]?.text || JSON.stringify(response);\ntext = text.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\ntry {\n  return [{ json: JSON.parse(text) }];\n} catch(e) {\n  return [{ json: { agent: 'mena-search', parse_error: e.message, raw: text } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1808,
+        32
+      ],
+      "id": "6c4babe7-3b2e-47db-a7ba-68a5f1037866",
+      "name": "Agent MENA Search"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger Normal": {
+      "main": [
+        [
+          {
+            "node": "Set Mode Normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Mode Normal": {
+      "main": [
+        [
+          {
+            "node": "Google Ads Campaigns",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Ads Search Terms",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Ads Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Mode Deep": {
+      "main": [
+        [
+          {
+            "node": "Google Ads Campaigns",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Ads Search Terms",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Ads Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Ads Campaigns": {
+      "main": [
+        [
+          {
+            "node": "Tag Campaign Routes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Ads Search Terms": {
+      "main": [
+        [
+          {
+            "node": "Tag Campaign Routes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Ads Keywords": {
+      "main": [
+        [
+          {
+            "node": "Tag Campaign Routes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Campaign Routes": {
+      "main": [
+        [
+          {
+            "node": "Group By Campaign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group By Campaign": {
+      "main": [
+        [
+          {
+            "node": "Agent MENA Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Agent India Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Agent India PMAX",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Agent US Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Collect Agent Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Agent Outputs": {
+      "main": [
+        [
+          {
+            "node": "Master Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Orchestrator": {
+      "main": [
+        [
+          {
+            "node": "Format All Actions for Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format Slack Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Master Orchestrator": {
+      "main": [
+        [
+          {
+            "node": "Parse Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format All Actions for Slack": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Slack Report": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent India Search": {
+      "main": [
+        [
+          {
+            "node": "Collect Agent Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent India PMAX": {
+      "main": [
+        [
+          {
+            "node": "Collect Agent Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent US Search": {
+      "main": [
+        [
+          {
+            "node": "Collect Agent Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent MENA Search": {
+      "main": [
+        [
+          {
+            "node": "Collect Agent Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
